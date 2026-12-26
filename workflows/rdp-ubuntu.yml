@@ -1,0 +1,336 @@
+name: KUBIK RDP Linux
+
+run-name: "KUBIK | ${{ inputs.project }} | ${{ inputs.os }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Nama proyek (huruf kecil, angka, strip)"
+        required: true
+        type: string
+      os:
+        description: "Sistem operasi"
+        required: true
+        default: "ubuntu2404"
+        type: choice
+        options:
+          - ubuntu2204
+          - ubuntu2404
+      preset:
+        description: "Preset aplikasi"
+        required: true
+        default: "standard"
+        type: choice
+        options:
+          - standard
+          - coding
+          - grafis
+          - office
+      duration:
+        description: "Durasi sesi dalam menit (60, 180, 330)"
+        required: true
+        default: "330"
+        type: string
+      username:
+        description: "Username desktop"
+        required: true
+        default: "kubik"
+        type: string
+      password:
+        description: "Password desktop"
+        required: true
+        type: string
+      wallpaper:
+        description: "URL wallpaper https (opsional)"
+        required: false
+        default: ""
+        type: string
+      startup:
+        description: "Startup script bash (opsional)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    name: Desktop ${{ inputs.os }} (${{ inputs.project }})
+    runs-on: "${{ inputs.os == 'ubuntu2204' && 'ubuntu-22.04' || 'ubuntu-24.04' }}"
+    timeout-minutes: 350
+    steps:
+      - name: Validasi input
+        env:
+          PROJECT: ${{ inputs.project }}
+          DURATION: ${{ inputs.duration }}
+          RDP_USER: ${{ inputs.username }}
+          RDP_PASS: ${{ inputs.password }}
+          WALLPAPER: ${{ inputs.wallpaper }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$PROJECT" =~ ^[a-z0-9][a-z0-9-]{1,20}$ ]]; then echo "::error::Nama proyek tidak valid"; exit 1; fi
+          if [[ ! "$DURATION" =~ ^(60|180|330)$ ]]; then echo "::error::Durasi harus 60, 180, atau 330 menit"; exit 1; fi
+          if [[ ! "$RDP_USER" =~ ^[a-z][a-z0-9_-]{2,15}$ ]]; then echo "::error::Username harus 3 sampai 16 karakter, huruf kecil"; exit 1; fi
+          if [[ "$RDP_USER" == "runner" || "$RDP_USER" == "runneradmin" || "$RDP_USER" == "root" || "$RDP_USER" == "ubuntu" ]]; then echo "::error::Username ini tidak diizinkan"; exit 1; fi
+          if [[ ${#RDP_PASS} -lt 8 || ${#RDP_PASS} -gt 64 ]]; then echo "::error::Password harus 8 sampai 64 karakter"; exit 1; fi
+          if [[ -n "$WALLPAPER" && ! "$WALLPAPER" =~ ^https:// ]]; then echo "::error::URL wallpaper harus diawali https://"; exit 1; fi
+          echo "Input valid."
+
+      - name: Pasang desktop, xrdp, dan VNC
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            xfce4 xfce4-terminal xfce4-notifyd xrdp xorgxrdp dbus-x11 xvfb x11vnc novnc websockify fonts-dejavu-core > /dev/null
+          echo "Paket desktop terpasang."
+
+      - name: Siapkan user desktop
+        env:
+          RDP_USER: ${{ inputs.username }}
+          RDP_PASS: ${{ inputs.password }}
+        run: |
+          set -euo pipefail
+          if id "$RDP_USER" >/dev/null 2>&1; then sudo userdel -r "$RDP_USER" >/dev/null 2>&1 || true; fi
+          sudo useradd -m -s /bin/bash "$RDP_USER"
+          echo "$RDP_USER:$RDP_PASS" | sudo chpasswd
+          sudo usermod -aG sudo "$RDP_USER"
+          sudo usermod -aG ssl-cert "$RDP_USER" 2>/dev/null || true
+          echo "$RDP_USER ALL=(ALL) NOPASSWD:ALL" | sudo tee "/etc/sudoers.d/kubik-$RDP_USER" > /dev/null
+          sudo chmod 440 "/etc/sudoers.d/kubik-$RDP_USER"
+          printf '#!/bin/sh\nexec startxfce4\n' | sudo tee "/home/$RDP_USER/.xsession" > /dev/null
+          sudo chmod +x "/home/$RDP_USER/.xsession"
+          sudo -u "$RDP_USER" mkdir -p "/home/$RDP_USER/Desktop"
+          sudo chown -R "$RDP_USER:$RDP_USER" "/home/$RDP_USER"
+          sudo adduser xrdp ssl-cert > /dev/null 2>&1 || true
+          sudo sed -i 's/^port=.*/port=3389/' /etc/xrdp/xrdp.ini || true
+          sudo systemctl restart xrdp || (sudo xrdp && sleep 1)
+          sleep 2
+          if sudo ss -ltn | grep -q ':3389 '; then echo "xrdp mendengarkan di port 3389"; else echo "Peringatan: xrdp belum terdeteksi listening"; sudo tail -n 5 /var/log/xrdp.log 2>/dev/null || true; fi
+
+      - name: Pasang preset aplikasi
+        if: inputs.preset != 'standard'
+        timeout-minutes: 20
+        continue-on-error: true
+        env:
+          PRESET: ${{ inputs.preset }}
+        run: |
+          set -euo pipefail
+          case "$PRESET" in
+            coding)
+              sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq neovim tmux python3-pip python3-venv build-essential > /dev/null
+              ;;
+            grafis)
+              sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gimp inkscape krita > /dev/null
+              ;;
+            office)
+              sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libreoffice-writer libreoffice-calc > /dev/null
+              ;;
+            *)
+              echo "Preset tidak dikenal, dilewati."
+              ;;
+          esac
+          echo "Preset $PRESET selesai diproses."
+
+      - name: Pasang wallpaper
+        if: inputs.wallpaper != ''
+        env:
+          WALLPAPER: ${{ inputs.wallpaper }}
+          RDP_USER: ${{ inputs.username }}
+        run: |
+          set -euo pipefail
+          HOME_DIR="/home/$RDP_USER"
+          if ! sudo -u "$RDP_USER" curl -fsSL --max-redirs 5 -o "$HOME_DIR/kubik-wallpaper.jpg" "$WALLPAPER"; then
+            echo "::warning::Wallpaper gagal diunduh dari URL, langkah wallpaper dilewati."
+            exit 0
+          fi
+          cat > /tmp/kubik-wall.sh <<'EOS'
+          #!/bin/bash
+          IMG="$HOME/kubik-wallpaper.jpg"
+          [ -f "$IMG" ] || exit 0
+          for i in 1 2 3 4 5; do
+            for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -E '/backdrop/.*/last-image$' || true); do
+              xfconf-query -c xfce4-desktop -p "$p" -s "$IMG" 2>/dev/null || true
+            done
+            sleep 2
+          done
+          EOS
+          sudo install -m 755 -o "$RDP_USER" -g "$RDP_USER" /tmp/kubik-wall.sh "$HOME_DIR/.kubik-wall.sh"
+          sudo -u "$RDP_USER" mkdir -p "$HOME_DIR/.config/autostart" "$HOME_DIR/.config/xfce4/xfconf/xfce-perchannel-xml"
+          cat > /tmp/kubik-wall.desktop <<EOS
+          [Desktop Entry]
+          Type=Application
+          Name=KUBIK Wallpaper
+          Exec=/bin/bash ${HOME_DIR}/.kubik-wall.sh
+          Terminal=false
+          Hidden=false
+          X-GNOME-Autostart-enabled=true
+          EOS
+          sudo install -m 644 -o "$RDP_USER" -g "$RDP_USER" /tmp/kubik-wall.desktop "$HOME_DIR/.config/autostart/kubik-wall.desktop"
+          cat > /tmp/kubik-desktop.xml <<EOS
+          <?xml version="1.0" encoding="UTF-8"?>
+          <channel name="xfce4-desktop" version="1.0">
+            <property name="backdrop" type="empty">
+              <property name="screen0" type="empty">
+                <property name="monitor0" type="empty">
+                  <property name="workspace0" type="empty">
+                    <property name="last-image" type="string" value="${HOME_DIR}/kubik-wallpaper.jpg"/>
+                  </property>
+                </property>
+              </property>
+            </property>
+          </channel>
+          EOS
+          sudo install -m 644 -o "$RDP_USER" -g "$RDP_USER" /tmp/kubik-desktop.xml "$HOME_DIR/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
+          echo "Wallpaper dipasang."
+
+      - name: Jalankan startup script
+        if: inputs.startup != ''
+        timeout-minutes: 6
+        continue-on-error: true
+        env:
+          STARTUP: ${{ inputs.startup }}
+          RDP_USER: ${{ inputs.username }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$STARTUP" > /tmp/kubik-startup.sh
+          chmod 755 /tmp/kubik-startup.sh
+          sudo -u "$RDP_USER" mkdir -p "/home/$RDP_USER/Desktop"
+          sudo -u "$RDP_USER" bash -c 'cd ~ && timeout 180 bash /tmp/kubik-startup.sh > ~/Desktop/startup-log.txt 2>&1' || true
+          echo "Startup selesai. Log: Desktop/startup-log.txt"
+
+      - name: Siapkan Web VNC
+        id: vnc
+        env:
+          RDP_USER: ${{ inputs.username }}
+        run: |
+          set -euo pipefail
+          VNCPASS=$(tr -dc 'a-z0-9' < /dev/urandom | head -c 8)
+          echo "vncpass=$VNCPASS" >> "$GITHUB_OUTPUT"
+          sudo -u "$RDP_USER" bash -c 'nohup Xvfb :1 -screen 0 1366x768x24 -ac +extension GLX +render -noreset > /tmp/kubik-xvfb.log 2>&1 & echo $! > /tmp/kubik-xvfb.pid'
+          sleep 2
+          sudo -u "$RDP_USER" bash -c 'export DISPLAY=:1; nohup dbus-run-session -- startxfce4 > /tmp/kubik-xfce.log 2>&1 & echo $! > /tmp/kubik-xfce.pid'
+          sleep 3
+          nohup x11vnc -display :1 -forever -shared -passwd "$VNCPASS" -listen 127.0.0.1 -rfbport 5900 -o /tmp/kubik-x11vnc.log > /dev/null 2>&1 &
+          sleep 2
+          nohup websockify --web /usr/share/novnc 127.0.0.1:6080 127.0.0.1:5900 > /tmp/kubik-websockify.log 2>&1 &
+          if [[ ! -x /usr/local/bin/cloudflared ]]; then
+            sudo curl -fsSL -o /usr/local/bin/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+            sudo chmod +x /usr/local/bin/cloudflared
+          fi
+          nohup cloudflared tunnel --no-autoupdate --url http://127.0.0.1:6080 > /tmp/kubik-cloudflared.log 2>&1 &
+          echo $! > /tmp/kubik-cloudflared.pid
+          CFURL=""
+          for i in $(seq 1 50); do
+            CFURL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/kubik-cloudflared.log | head -n 1 || true)
+            if [[ -n "$CFURL" ]]; then break; fi
+            sleep 1
+          done
+          if [[ -z "$CFURL" ]]; then
+            echo "::warning::Web VNC belum siap, tunnel cloudflared gagal dibuat"
+            tail -n 10 /tmp/kubik-cloudflared.log || true
+          fi
+          echo "cfurl=$CFURL" >> "$GITHUB_OUTPUT"
+          echo "Web VNC: ${CFURL:-tidak tersedia}"
+
+      - name: Buka tunnel RDP
+        id: tunnel
+        run: |
+          set -euo pipefail
+          nohup bore local 3389 --to bore.pub > /tmp/bore.log 2>&1 &
+          echo $! > /tmp/bore.pid
+          PORT=""
+          for i in $(seq 1 45); do
+            PORT=$(grep -oE 'bore\.pub:[0-9]+' /tmp/bore.log | head -n 1 | cut -d: -f2 || true)
+            if [[ -n "$PORT" ]]; then break; fi
+            if ! kill -0 "$(cat /tmp/bore.pid)" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          cat /tmp/bore.log || true
+          if [[ -z "$PORT" ]]; then echo "::error::Gagal membuat tunnel RDP lewat bore.pub"; exit 1; fi
+          echo "port=$PORT" >> "$GITHUB_OUTPUT"
+          echo "Tunnel RDP siap di bore.pub:$PORT"
+
+      - name: Simpan status sesi
+        uses: actions/github-script@v7
+        env:
+          PORT: ${{ steps.tunnel.outputs.port }}
+          CFURL: ${{ steps.vnc.outputs.cfurl }}
+          VNCPASS: ${{ steps.vnc.outputs.vncpass }}
+          RDP_USER: ${{ inputs.username }}
+          RDP_PASS: ${{ inputs.password }}
+          PROJECT: ${{ inputs.project }}
+          OS_INPUT: ${{ inputs.os }}
+          PRESET: ${{ inputs.preset }}
+          DURATION: ${{ inputs.duration }}
+        with:
+          script: |
+            const now = new Date();
+            const expires = new Date(now.getTime() + Number(process.env.DURATION) * 60000);
+            const host = 'bore.pub';
+            const port = Number(process.env.PORT);
+            const osName = process.env.OS_INPUT === 'ubuntu2204' ? 'Ubuntu 22.04 Desktop' : 'Ubuntu 24.04 Desktop';
+            const webUrl = process.env.CFURL
+              ? `${process.env.CFURL}/vnc.html?autoconnect=true&resize=remote&password=${encodeURIComponent(process.env.VNCPASS)}`
+              : '';
+            const payload = {
+              id: String(context.runId),
+              kind: 'rdp-ubuntu',
+              status: 'ready',
+              project: process.env.PROJECT,
+              os: osName,
+              preset: process.env.PRESET,
+              host,
+              port,
+              username: process.env.RDP_USER,
+              password: process.env.RDP_PASS,
+              webUrl,
+              vncPassword: process.env.VNCPASS,
+              startedAt: now.toISOString(),
+              expiresAt: expires.toISOString(),
+              durationMinutes: Number(process.env.DURATION),
+              runUrl: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
+            };
+            const body = JSON.stringify(payload, null, 2);
+            await github.rest.repos.createOrUpdateFileContents({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              path: `status/${context.runId}.json`,
+              message: `kubik: ${payload.project} siap (${osName})`,
+              content: Buffer.from(body).toString('base64'),
+              branch: context.ref.replace('refs/heads/', '')
+            });
+            await core.summary
+              .addHeading('KUBIK: Desktop Linux siap', 2)
+              .addRaw([
+                `- Proyek: **${payload.project}**`,
+                `- OS: ${osName}`,
+                `- RDP: \`${host}:${port}\`, user \`${payload.username}\``,
+                `- Web VNC: ${webUrl ? 'tersedia di tiket KUBIK' : 'tidak tersedia'}`,
+                `- Preset: ${payload.preset}`,
+                `- Berlaku sampai: ${expires.toISOString()}`
+              ].join('\n'))
+              .write();
+
+      - name: Tunggu sesi berakhir
+        env:
+          DURATION: ${{ inputs.duration }}
+        run: |
+          set -euo pipefail
+          END=$(( $(date +%s) + DURATION * 60 ))
+          while :; do
+            LEFT=$(( END - $(date +%s) ))
+            if (( LEFT <= 0 )); then break; fi
+            if [[ -f /tmp/bore.pid ]] && ! kill -0 "$(cat /tmp/bore.pid)" 2>/dev/null; then
+              echo "Tunnel RDP berhenti lebih awal"
+              break
+            fi
+            sleep 30
+          done
+          pkill -f 'bore local' || true
+          pkill -f 'cloudflared tunnel' || true
+          pkill -f x11vnc || true
+          pkill -f websockify || true
+          echo "Sesi selesai."

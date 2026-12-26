@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KUBIK | RDP dan VPS gratis, ditenagai GitHub Actions milikmu</title>
+  <meta name="description" content="KUBIK menyiapkan RDP Windows Server, desktop Ubuntu, dan VPS SSH dari workflow GitHub Actions di akunmu sendiri. Gratis, tanpa pembayaran, tanpa backend.">
+  <meta name="theme-color" content="#FFF4D6">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23FFF4D6'/%3E%3Crect x='4' y='4' width='22' height='22' fill='%23FFD23F' stroke='%23111' stroke-width='3'/%3E%3Crect x='14' y='14' width='22' height='22' fill='%235B3EE6' stroke='%23111' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#konten">Langsung ke konten</a>
+
+<div class="ticker" id="ticker" role="region" aria-label="Info singkat KUBIK">
+  <div class="ticker-track" id="ticker-track">
+    <ul class="ticker-list">
+      <li>GRATIS, TANPA BAYAR</li>
+      <li>RDP WINDOWS 2022 DAN 2025</li>
+      <li>DESKTOP UBUNTU LEWAT BROWSER</li>
+      <li>VPS SSH DARI TERMUX</li>
+      <li>TOKEN TERSIMPAN DI BROWSER KAMU</li>
+      <li>TANPA SERVER KUBIK</li>
+      <li>MAKSIMAL 5,5 JAM PER SESI</li>
+    </ul>
+    <ul class="ticker-list" aria-hidden="true">
+      <li>GRATIS, TANPA BAYAR</li>
+      <li>RDP WINDOWS 2022 DAN 2025</li>
+      <li>DESKTOP UBUNTU LEWAT BROWSER</li>
+      <li>VPS SSH DARI TERMUX</li>
+      <li>TOKEN TERSIMPAN DI BROWSER KAMU</li>
+      <li>TANPA SERVER KUBIK</li>
+      <li>MAKSIMAL 5,5 JAM PER SESI</li>
+    </ul>
+  </div>
+  <button class="ticker-toggle" id="ticker-toggle" type="button" aria-pressed="false">Jeda</button>
+</div>
+
+<header class="site-header" id="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#atas" id="brand-home" aria-label="KUBIK, ke beranda">
+      <svg class="brand-mark" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true" focusable="false">
+        <rect x="3" y="3" width="22" height="22" fill="#FFD23F" stroke="#111111" stroke-width="3"/>
+        <rect x="14" y="14" width="23" height="23" fill="#5B3EE6" stroke="#111111" stroke-width="3"/>
+      </svg>
+      <span class="brand-word">KUBIK</span>
+    </a>
+
+    <nav class="landing-nav" id="landing-nav" aria-label="Navigasi halaman">
+      <a href="#cara-kerja">Cara kerja</a>
+      <a href="#layanan">Layanan</a>
+      <a href="#batas">Batas</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="repo-chip hidden" id="repo-chip" href="#/setelan">repo</a>
+      <button class="btn btn-ink btn-sm" id="open-connect-top" type="button">Hubungkan GitHub</button>
+      <div class="user-chip hidden" id="user-chip">
+        <img id="user-avatar" src="" alt="" width="32" height="32" referrerpolicy="no-referrer">
+        <span id="user-login"></span>
+        <button class="btn btn-sm" id="logout-top" type="button">Keluar</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="konten" tabindex="-1">
+
+  <!-- ============ LANDING ============ -->
+  <div id="landing">
+
+    <section class="hero wrap" id="atas" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <span class="sticker">GRATIS, TANPA BAYAR</span>
+        <h1 id="hero-title">Komputer di cloud, <span class="hl">tenaganya</span> dari GitHub Actions kamu.</h1>
+        <p class="lead">KUBIK menyiapkan RDP Windows, desktop Linux, dan VPS SSH langsung dari akun GitHub milikmu. Tanpa daftar akun, tanpa kartu kredit, tanpa server perantara.</p>
+        <div class="hero-cta">
+          <button class="btn btn-primary btn-lg" id="hero-connect" type="button">Hubungkan GitHub</button>
+          <a class="btn btn-lg" href="#cara-kerja">Lihat cara kerjanya</a>
+        </div>
+        <p class="micro">Token dan riwayat sesi disimpan di browser ini saja. KUBIK tidak punya backend.</p>
+      </div>
+
+      <div class="hero-art">
+        <div class="ticket ticket-preview" role="img" aria-label="Pratinjau tiket sesi KUBIK berisi nama proyek, status sesi, host bore.pub dengan port acak, username, password tersamar, durasi 5,5 jam, dan tombol salin tiket.">
+          <div class="ticket-stub" aria-hidden="true">
+            <span class="stamp stamp-wait">PRATINJAU</span>
+            <p class="ticket-kicker">TIKET SESI</p>
+            <h2 class="ticket-title">proyek-pertama</h2>
+            <p class="ticket-os">Windows Server 2022</p>
+          </div>
+          <div class="ticket-body" aria-hidden="true">
+            <dl class="cred-grid">
+              <div><dt>Host</dt><dd><code>bore.pub:41xxx</code></dd></div>
+              <div><dt>Username</dt><dd><code>kubik</code></dd></div>
+              <div><dt>Password</dt><dd><code>**********</code></dd></div>
+              <div><dt>Durasi</dt><dd>5,5 jam</dd></div>
+            </dl>
+            <div class="ticket-actions">
+              <span class="btn btn-sm btn-yellow">Salin tiket</span>
+              <span class="btn btn-sm">Panduan konek</span>
+            </div>
+          </div>
+        </div>
+        <div class="art-block art-block-a" aria-hidden="true"></div>
+        <div class="art-block art-block-b" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="cara-kerja" aria-labelledby="cara-title">
+      <div class="section-head">
+        <p class="kicker">CARA KERJA</p>
+        <h2 id="cara-title">Dari token ke desktop, empat langkah.</h2>
+      </div>
+      <div class="how-grid">
+        <ol class="how-list">
+          <li class="how-item">
+            <span class="how-num" aria-hidden="true">1</span>
+            <div>
+              <h3>Hubungkan token GitHub</h3>
+              <p>Buat classic personal access token dengan scope <code>repo</code> dan <code>workflow</code>, lalu tempel di KUBIK. Token disimpan di localStorage browser ini dan dipakai untuk memanggil api.github.com.</p>
+            </div>
+          </li>
+          <li class="how-item">
+            <span class="how-num" aria-hidden="true">2</span>
+            <div>
+              <h3>KUBIK menulis workflow ke repo runtime</h3>
+              <p>Sebuah repo private bernama <code>kubik-runtime</code> dibuat di akunmu. Isinya tiga workflow GitHub Actions dan README, tanpa kode rahasia di sisi KUBIK.</p>
+            </div>
+          </li>
+          <li class="how-item">
+            <span class="how-num" aria-hidden="true">3</span>
+            <div>
+              <h3>Pilih mesin lalu tekan Deploy</h3>
+              <p>KUBIK memanggil GitHub API untuk memicu <code>workflow_dispatch</code>. Runner GitHub milikmu yang menyiapkan Windows atau Ubuntu dari nol, termasuk akun, preset, dan wallpaper.</p>
+            </div>
+          </li>
+          <li class="how-item">
+            <span class="how-num" aria-hidden="true">4</span>
+            <div>
+              <h3>Ambil tiket sesi lalu konek</h3>
+              <p>Saat tunnel siap, tiket berisi host, port, username, dan password muncul di panel. Konek dari HP atau PC sebelum durasi habis. Sesi berhenti sendiri dan semua data di runner hilang.</p>
+            </div>
+          </li>
+        </ol>
+
+        <aside class="need-card card" aria-labelledby="need-title">
+          <p class="kicker">SEBELUM MULAI</p>
+          <h3 id="need-title">Yang kamu butuhkan</h3>
+          <ul class="check-list">
+            <li>Akun GitHub aktif</li>
+            <li>Classic token dengan scope <code>repo</code> dan <code>workflow</code></li>
+            <li>Browser yang terbuka selama memantau deploy</li>
+            <li>Klien RDP atau aplikasi SSH di HP dan PC</li>
+          </ul>
+          <p class="need-note">Tidak perlu install apa pun di server. Tidak ada akun KUBIK, tidak ada database, tidak ada pembayaran.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section wrap" id="layanan" aria-labelledby="layanan-title">
+      <div class="section-head">
+        <p class="kicker">LAYANAN</p>
+        <h2 id="layanan-title">Satu panel, tiga mesin.</h2>
+      </div>
+      <div class="service-grid">
+        <article class="service service-win">
+          <p class="service-tag">RDP WINDOWS</p>
+          <h3>Windows Server 2022 atau 2025 di jendela Remote Desktop.</h3>
+          <p>Runner Windows GitHub menyiapkan akun Administrator baru, menyalakan RDP, lalu membuka tunnel TCP. Kamu masuk pakai username dan password sendiri.</p>
+          <ul class="tick-list">
+            <li>Username dan password pilihanmu, atau acak sekali klik</li>
+            <li>Preset best-effort: Coding (VS Code), Grafis (GIMP, Inkscape, Krita), Office (LibreOffice)</li>
+            <li>Wallpaper kustom dari URL https</li>
+            <li>Startup script PowerShell, log di <code>Desktop\startup-log.txt</code></li>
+          </ul>
+        </article>
+
+        <div class="service-side">
+          <article class="service service-linux">
+            <p class="service-tag">DESKTOP LINUX</p>
+            <h3>Ubuntu 22.04 atau 24.04, XFCE lewat xRDP dan Web VNC.</h3>
+            <p>Bisa dibuka dari klien RDP atau langsung di browser lewat tautan Web VNC. Cocok untuk browsing, coding ringan, atau mencoba aplikasi Linux.</p>
+            <ul class="tick-list">
+              <li>Dua jalur akses: RDP TCP dan Web VNC</li>
+              <li>Preset: Coding (Neovim, tmux, pip), Grafis (GIMP, Inkscape, Krita), Office (LibreOffice)</li>
+            </ul>
+          </article>
+          <article class="service service-ssh">
+            <p class="service-tag">VPS SSH</p>
+            <h3>Shell Ubuntu 24.04 lewat SSH, enak dipakai dari Termux.</h3>
+            <p>Satu perintah <code>ssh</code> dari tiket, lalu kamu punya akses sudo penuh di runner untuk 1 sampai 5,5 jam.</p>
+            <ul class="tick-list">
+              <li>User dengan sudo tanpa password</li>
+              <li>Startup script bash opsional</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+
+      <ul class="extras" aria-label="Fitur tambahan">
+        <li>Profil Dev tersimpan di browser</li>
+        <li>Riwayat sesi dan tombol hentikan</li>
+        <li>Estimasi kuota Actions bulanan</li>
+        <li>Sambung ulang dengan konfigurasi sama</li>
+        <li>Salin tiket sekali klik</li>
+      </ul>
+    </section>
+
+    <section class="section wrap" id="batas" aria-labelledby="batas-title">
+      <div class="limits-band">
+        <div class="limits-head">
+          <p class="kicker">BATAS YANG PERLU KAMU TAHU</p>
+          <h2 id="batas-title">Baca ini dulu sebelum percaya.</h2>
+          <p>KUBIK tidak menyembunyikan biaya tersembunyinya. Semuanya ada di akun GitHub kamu sendiri.</p>
+        </div>
+        <ol class="limits-list">
+          <li>
+            <h3>Menit GitHub Actions milikmu</h3>
+            <p>Repo private di akun GitHub Free punya jatah 2.000 menit per bulan. Runner Windows dihitung 2x, Linux 1x. KUBIK menampilkan estimasi, bukan tagihan resmi GitHub.</p>
+          </li>
+          <li>
+            <h3>GitHub memutus job di 6 jam</h3>
+            <p>KUBIK membatasi sesi maksimal 5,5 jam supaya sempat berhenti dengan rapi. File di runner hilang saat sesi selesai, jadi simpan pekerjaanmu sebelum waktu habis.</p>
+          </li>
+          <li>
+            <h3>Tunnel-nya publik</h3>
+            <p>Host dan port dibuat oleh bore.pub untuk RDP dan SSH, serta trycloudflare.com untuk Web VNC. Siapa pun yang tahu alamat dan kredensial bisa masuk. Jangan simpan data sensitif.</p>
+          </li>
+          <li>
+            <h3>Ini bukan layanan resmi GitHub</h3>
+            <p>Menjalankan RDP atau VPS di runner GitHub berpotensi melanggar syarat layanan GitHub dan bisa membuat akun dibatasi. Pakai akun cadangan kalau kamu ragu.</p>
+          </li>
+          <li>
+            <h3>Token kamu ada di browser</h3>
+            <p>KUBIK tidak punya server atau database. Jangan pakai KUBIK di browser bersama. Cabut token di GitHub Settings kalau sudah tidak dipakai.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="cta-band" aria-labelledby="cta-title">
+      <div class="wrap cta-inner">
+        <h2 id="cta-title">Punya akun GitHub? Berarti kamu sudah punya bahan bakarnya.</h2>
+        <button class="btn btn-yellow btn-lg" id="cta-connect" type="button">Hubungkan GitHub sekarang</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ APP ============ -->
+  <div id="app" class="app hidden">
+    <div class="app-shell">
+      <nav class="app-nav" id="app-nav" aria-label="Navigasi workspace">
+        <p class="nav-label" id="nav-deploy">DEPLOY</p>
+        <ul aria-labelledby="nav-deploy">
+          <li><a href="#/beranda" data-route="beranda">Beranda</a></li>
+          <li><a href="#/rdp" data-route="rdp">Buat RDP</a></li>
+          <li><a href="#/vps" data-route="vps">Buat VPS SSH</a></li>
+        </ul>
+        <p class="nav-label" id="nav-sesi">SESI</p>
+        <ul aria-labelledby="nav-sesi">
+          <li><a href="#/riwayat" data-route="riwayat">Riwayat &amp; Sesi</a></li>
+          <li><a href="#/kuota" data-route="kuota">Kuota Actions</a></li>
+        </ul>
+        <p class="nav-label" id="nav-akun">AKUN</p>
+        <ul aria-labelledby="nav-akun">
+          <li><a href="#/profil" data-route="profil">Profil Dev</a></li>
+          <li><a href="#/panduan" data-route="panduan">Panduan</a></li>
+          <li><a href="#/setelan" data-route="setelan">Setelan</a></li>
+        </ul>
+      </nav>
+
+      <div class="app-main">
+
+        <!-- BERANDA -->
+        <section class="view hidden" data-view="beranda" id="view-beranda" tabindex="-1" aria-labelledby="beranda-title">
+          <div class="view-head">
+            <p class="kicker">BERANDA</p>
+            <h2 class="view-title" id="beranda-title">Halo, <span id="home-name">developer</span>.</h2>
+            <p class="view-sub">Pilih mesin yang mau dijalankan hari ini, atau lanjutkan sesi yang masih aktif.</p>
+          </div>
+
+          <div id="home-setup" class="stack"></div>
+
+          <div class="deploy-grid">
+            <article class="card deploy-card deploy-card-rdp">
+              <p class="deploy-num" aria-hidden="true">01</p>
+              <p class="deploy-tag">WINDOWS DAN UBUNTU</p>
+              <h3>Buat RDP</h3>
+              <p>Windows Server 2022 atau 2025, atau desktop Ubuntu dengan Web VNC. Username, password, preset, wallpaper, dan startup script bisa diatur.</p>
+              <a class="btn btn-yellow" href="#/rdp">Buka form RDP</a>
+            </article>
+            <article class="card deploy-card deploy-card-vps">
+              <p class="deploy-num" aria-hidden="true">02</p>
+              <p class="deploy-tag">LINUX SHELL</p>
+              <h3>Buat VPS SSH</h3>
+              <p>Ubuntu 24.04 dengan sudo penuh. Satu perintah SSH dari tiket, bisa dijalankan dari Termux di HP.</p>
+              <a class="btn btn-ink" href="#/vps">Buka form VPS</a>
+            </article>
+          </div>
+
+          <section class="panel" aria-labelledby="home-active-title">
+            <div class="panel-head">
+              <h3 id="home-active-title">Sesi aktif</h3>
+              <button class="btn btn-sm" id="home-active-refresh" type="button">Segarkan</button>
+            </div>
+            <div id="home-active" class="stack" aria-live="polite"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="home-quota-title">
+            <div class="panel-head">
+              <h3 id="home-quota-title">Kuota Actions bulan ini</h3>
+              <a class="text-link" href="#/kuota">Rincian kuota</a>
+            </div>
+            <div id="home-quota" aria-live="polite"></div>
+          </section>
+        </section>
+
+        <!-- RDP -->
+        <section class="view hidden" data-view="rdp" id="view-rdp" tabindex="-1" aria-labelledby="rdp-title">
+          <div class="view-head">
+            <p class="kicker">DEPLOY / RDP</p>
+            <h2 class="view-title" id="rdp-title">Buat RDP</h2>
+            <p class="view-sub">Windows Server atau desktop Ubuntu. Sesi berhenti otomatis saat durasi habis, maksimal 5,5 jam.</p>
+          </div>
+
+          <div class="form-layout">
+            <form id="rdp-form" class="card form-card" novalidate>
+              <fieldset class="fieldset">
+                <legend>Sistem operasi</legend>
+                <div class="radio-grid" id="rdp-os-options">
+                  <label class="radio-card">
+                    <input type="radio" name="rdp-os" value="win2022" checked>
+                    <span class="radio-body">
+                      <span class="radio-title">Windows Server 2022</span>
+                      <span class="radio-sub">Datacenter, stabil</span>
+                    </span>
+                  </label>
+                  <label class="radio-card">
+                    <input type="radio" name="rdp-os" value="win2025">
+                    <span class="radio-body">
+                      <span class="radio-title">Windows Server 2025</span>
+                      <span class="radio-sub">Datacenter, terbaru</span>
+                    </span>
+                  </label>
+                  <label class="radio-card">
+                    <input type="radio" name="rdp-os" value="ubuntu2204">
+                    <span class="radio-body">
+                      <span class="radio-title">Ubuntu 22.04</span>
+                      <span class="radio-sub">XFCE + xRDP + Web VNC</span>
+                    </span>
+                  </label>
+                  <label class="radio-card">
+                    <input type="radio" name="rdp-os" value="ubuntu2404">
+                    <span class="radio-body">
+                      <span class="radio-title">Ubuntu 24.04</span>
+                      <span class="radio-sub">XFCE + xRDP + Web VNC</span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset class="fieldset">
+                <legend>Preset aplikasi (best-effort)</legend>
+                <div class="chip-grid" id="rdp-preset-options">
+                  <label class="chip-radio">
+                    <input type="radio" name="rdp-preset" value="standard" checked>
+                    <span>Standard</span>
+                  </label>
+                  <label class="chip-radio">
+                    <input type="radio" name="rdp-preset" value="coding">
+                    <span>Coding</span>
+                  </label>
+                  <label class="chip-radio">
+                    <input type="radio" name="rdp-preset" value="grafis">
+                    <span>Grafis</span>
+                  </label>
+                  <label class="chip-radio">
+                    <input type="radio" name="rdp-preset" value="office">
+                    <span>Office</span>
+                  </label>
+                </div>
+                <p class="hint" id="rdp-preset-hint">Standard: desktop bersih, paling cepat. Coding: VS Code di Windows, Neovim + tmux + pip di Linux. Grafis: GIMP, Inkscape, Krita. Office: LibreOffice. Instalasi preset bisa dilewati kalau paket sedang bermasalah.</p>
+              </fieldset>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="rdp-project">Nama proyek</label>
+                  <input id="rdp-project" name="project" type="text" inputmode="latin" autocomplete="off" spellcheck="false" maxlength="21" placeholder="contoh: kerja-malam">
+                  <p class="hint">Huruf kecil, angka, dan strip. 2 sampai 21 karakter. Muncul di riwayat dan tiket.</p>
+                </div>
+                <div class="field">
+                  <label for="rdp-duration">Durasi sesi</label>
+                  <select id="rdp-duration" name="duration">
+                    <option value="60">1 jam</option>
+                    <option value="180">3 jam</option>
+                    <option value="330" selected>5,5 jam (disarankan)</option>
+                  </select>
+                  <p class="hint">Semakin lama, semakin banyak menit Actions terpakai.</p>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="rdp-username">Username login</label>
+                  <input id="rdp-username" name="username" type="text" autocomplete="off" spellcheck="false" maxlength="16" placeholder="kubik" value="kubik">
+                  <p class="hint">3 sampai 16 karakter. Windows: diawali huruf, boleh angka, strip, atau garis bawah.</p>
+                </div>
+                <div class="field">
+                  <label for="rdp-password">Password login</label>
+                  <div class="input-with-btn">
+                    <input id="rdp-password" name="password" type="text" autocomplete="off" spellcheck="false" maxlength="64" placeholder="Minimal 8 karakter">
+                    <button class="btn btn-sm" id="rdp-genpass" type="button">Acak</button>
+                  </div>
+                  <p class="hint">Windows butuh minimal 3 dari 4 jenis karakter: huruf besar, huruf kecil, angka, simbol. Password tidak boleh mengandung username.</p>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="rdp-wallpaper">URL wallpaper (opsional)</label>
+                <input id="rdp-wallpaper" name="wallpaper" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://contoh.com/gambar.jpg">
+                <p class="hint">Harus diawali https:// dan bisa diakses publik. Diterapkan saat user login ke desktop.</p>
+              </div>
+
+              <div class="field">
+                <label for="rdp-startup">Startup script (opsional)</label>
+                <textarea id="rdp-startup" name="startup" rows="4" maxlength="1500" spellcheck="false" placeholder="PowerShell untuk Windows, atau bash untuk Ubuntu. Maksimal 1.500 karakter."></textarea>
+                <p class="hint" id="rdp-startup-hint">Dijalankan sekali setelah sesi siap. PowerShell di Windows, bash di Ubuntu. Log tersimpan di <code>Desktop/startup-log.txt</code>. Batas waktu eksekusi 3 menit.</p>
+              </div>
+
+              <details class="mini-details">
+                <summary>Profil Dev (opsional)</summary>
+                <div class="profile-row">
+                  <div class="field">
+                    <label for="rdp-profile">Pakai profil tersimpan</label>
+                    <select id="rdp-profile">
+                      <option value="">Tanpa profil</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="rdp-profile-name">Simpan form ini sebagai profil</label>
+                    <div class="input-with-btn">
+                      <input id="rdp-profile-name" type="text" maxlength="30" placeholder="contoh: coding-ubuntu" autocomplete="off">
+                      <button class="btn btn-sm" id="rdp-profile-save" type="button">Simpan</button>
+                    </div>
+                  </div>
+                </div>
+                <p class="hint">Profil menyimpan OS, preset, durasi, username, wallpaper, dan startup script. Password tidak ikut disimpan.</p>
+              </details>
+
+              <div class="alert hidden" id="rdp-error" role="alert"></div>
+            </form>
+
+            <aside class="card summary-card" aria-labelledby="rdp-summary-label">
+              <p class="kicker" id="rdp-summary-label">RINGKASAN DEPLOY</p>
+              <h3 id="rdp-summary-title">proyek-baru</h3>
+              <dl class="summary-list" id="rdp-summary"></dl>
+              <button class="btn btn-primary btn-block" id="rdp-deploy" type="button">Deploy RDP</button>
+              <p class="hint" id="rdp-estimate">Perkiraan siap: 2 sampai 6 menit untuk Windows, 4 sampai 9 menit untuk Ubuntu. Tergantung antrean runner GitHub.</p>
+            </aside>
+          </div>
+        </section>
+
+        <!-- VPS -->
+        <section class="view hidden" data-view="vps" id="view-vps" tabindex="-1" aria-labelledby="vps-title">
+          <div class="view-head">
+            <p class="kicker">DEPLOY / VPS SSH</p>
+            <h2 class="view-title" id="vps-title">Buat VPS SSH</h2>
+            <p class="view-sub">Shell Ubuntu 24.04 dengan sudo penuh, diakses lewat SSH. Cocok untuk Termux, latihan server, atau script ringan.</p>
+          </div>
+
+          <div class="form-layout">
+            <form id="vps-form" class="card form-card" novalidate>
+              <div class="info-row">
+                <span class="info-label">Mesin</span>
+                <span class="info-value">Ubuntu 24.04 (runner GitHub, 4 vCPU, 16 GB RAM)</span>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="vps-project">Nama proyek</label>
+                  <input id="vps-project" name="project" type="text" autocomplete="off" spellcheck="false" maxlength="21" placeholder="contoh: bot-ssh">
+                  <p class="hint">Huruf kecil, angka, dan strip. 2 sampai 21 karakter.</p>
+                </div>
+                <div class="field">
+                  <label for="vps-duration">Durasi sesi</label>
+                  <select id="vps-duration" name="duration">
+                    <option value="60">1 jam</option>
+                    <option value="180">3 jam</option>
+                    <option value="330" selected>5,5 jam (disarankan)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="vps-username">Username SSH</label>
+                  <input id="vps-username" name="username" type="text" autocomplete="off" spellcheck="false" maxlength="16" placeholder="kubik" value="kubik">
+                  <p class="hint">Huruf kecil, angka, strip, atau garis bawah. 3 sampai 16 karakter.</p>
+                </div>
+                <div class="field">
+                  <label for="vps-password">Password SSH</label>
+                  <div class="input-with-btn">
+                    <input id="vps-password" name="password" type="text" autocomplete="off" spellcheck="false" maxlength="64" placeholder="Minimal 8 karakter">
+                    <button class="btn btn-sm" id="vps-genpass" type="button">Acak</button>
+                  </div>
+                  <p class="hint">Dipakai untuk login SSH. User juga mendapat sudo tanpa password.</p>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="vps-startup">Startup script bash (opsional)</label>
+                <textarea id="vps-startup" name="startup" rows="4" maxlength="1500" spellcheck="false" placeholder="contoh: sudo apt-get update &amp;&amp; sudo apt-get install -y htop"></textarea>
+                <p class="hint">Dijalankan sekali sebagai user SSH setelah sesi siap. Log tersimpan di <code>~/kubik-startup.log</code>. Batas waktu eksekusi 3 menit.</p>
+              </div>
+
+              <div class="alert hidden" id="vps-error" role="alert"></div>
+            </form>
+
+            <aside class="card summary-card" aria-labelledby="vps-summary-label">
+              <p class="kicker" id="vps-summary-label">RINGKASAN DEPLOY</p>
+              <h3 id="vps-summary-title">proyek-baru</h3>
+              <dl class="summary-list" id="vps-summary"></dl>
+              <button class="btn btn-primary btn-block" id="vps-deploy" type="button">Deploy VPS SSH</button>
+              <p class="hint">Perkiraan siap: 1 sampai 3 menit setelah runner mulai. Tunnel SSH memakai bore.pub.</p>
+            </aside>
+          </div>
+        </section>
+
+        <!-- RIWAYAT -->
+        <section class="view hidden" data-view="riwayat" id="view-riwayat" tabindex="-1" aria-labelledby="riwayat-title">
+          <div class="view-head">
+            <p class="kicker">SESI</p>
+            <h2 class="view-title" id="riwayat-title">Riwayat &amp; Sesi</h2>
+            <p class="view-sub">Semua deploy dari repo runtime ini. Sesi aktif bisa dihentikan atau disambung ulang dengan konfigurasi yang sama.</p>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Daftar deploy</h3>
+              <button class="btn btn-sm" id="history-refresh" type="button">Segarkan</button>
+            </div>
+            <div id="history-list" class="stack" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- KUOTA -->
+        <section class="view hidden" data-view="kuota" id="view-kuota" tabindex="-1" aria-labelledby="kuota-title">
+          <div class="view-head">
+            <p class="kicker">SESI / KUOTA</p>
+            <h2 class="view-title" id="kuota-title">Kuota Actions</h2>
+            <p class="view-sub">Estimasi menit GitHub Actions yang terpakai di repo runtime bulan ini. Angka ini dihitung dari durasi run, bukan tagihan resmi GitHub.</p>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Bulan berjalan</h3>
+              <button class="btn btn-sm" id="quota-refresh" type="button">Segarkan</button>
+            </div>
+            <div id="quota-content" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- PROFIL -->
+        <section class="view hidden" data-view="profil" id="view-profil" tabindex="-1" aria-labelledby="profil-title">
+          <div class="view-head">
+            <p class="kicker">AKUN / PROFIL</p>
+            <h2 class="view-title" id="profil-title">Profil Dev</h2>
+            <p class="view-sub">Kombinasi OS, preset, durasi, username, wallpaper, dan startup script yang sering kamu pakai. Disimpan di browser ini, tanpa password.</p>
+          </div>
+          <div id="profiles-list" class="stack"></div>
+        </section>
+
+        <!-- PANDUAN -->
+        <section class="view hidden" data-view="panduan" id="view-panduan" tabindex="-1" aria-labelledby="panduan-title">
+          <div class="view-head">
+            <p class="kicker">AKUN / PANDUAN</p>
+            <h2 class="view-title" id="panduan-title">Panduan</h2>
+            <p class="view-sub">Langkah lengkap dari membuat token sampai masuk ke desktop atau shell.</p>
+          </div>
+
+          <div class="guide stack">
+            <details class="guide-item" open>
+              <summary>1. Buat classic personal access token</summary>
+              <div class="guide-body">
+                <ol>
+                  <li>Buka <a href="https://github.com/settings/tokens/new?scopes=repo,workflow&amp;description=KUBIK%20Cloud" target="_blank" rel="noopener">github.com/settings/tokens/new</a> (halaman classic token).</li>
+                  <li>Isi Note dengan <code>KUBIK</code> dan pilih masa berlaku sesuai selera.</li>
+                  <li>Centang scope <code>repo</code> dan <code>workflow</code>. Dua scope ini cukup untuk membuat repo runtime, menulis workflow, dan memicu deploy.</li>
+                  <li>Klik Generate token, salin nilai <code>ghp_...</code>, lalu tempel di dialog Hubungkan GitHub.</li>
+                </ol>
+                <p>Alternatif fine-grained token: beri izin Administration (read/write, hanya kalau ingin KUBIK membuat repo), Contents (read/write), Workflows (read/write), Actions (read/write), dan Metadata (read). Token jenis ini tidak menampilkan cek scope otomatis, jadi kesalahan izin baru terlihat saat setup repo.</p>
+              </div>
+            </details>
+            <details class="guide-item">
+              <summary>2. Siapkan repo runtime</summary>
+              <div class="guide-body">
+                <p>Setelah terhubung, buka Beranda lalu tekan "Siapkan repo sekarang". KUBIK membuat repo private bernama <code>kubik-runtime</code> di akunmu, lalu menulis tiga workflow dan README. Deploy pertama juga melakukan langkah ini otomatis.</p>
+                <p>Kalau token tidak diizinkan membuat repo, buat repo private manual dengan nama yang sama, lalu kembali ke Setelan dan pilih Sinkronkan workflow.</p>
+              </div>
+            </details>
+            <details class="guide-item">
+              <summary>3. Deploy RDP atau VPS</summary>
+              <div class="guide-body">
+                <ul>
+                  <li>Buka Buat RDP atau Buat VPS SSH. Isi nama proyek, OS, preset, durasi, username, dan password.</li>
+                  <li>Opsional: URL wallpaper https dan startup script maksimal 1.500 karakter.</li>
+                  <li>Tekan Deploy, lalu pantau langkah workflow di dialog deploy. Windows biasanya siap 2 sampai 6 menit, Ubuntu 4 sampai 9 menit, tergantung antrean runner.</li>
+                  <li>Kalau dialog ditutup, deploy tetap berjalan. Tiket muncul di Beranda dan Riwayat saat sudah terbit.</li>
+                </ul>
+              </div>
+            </details>
+            <details class="guide-item">
+              <summary>4. Konek ke RDP Windows</summary>
+              <div class="guide-body">
+                <ol>
+                  <li>Di HP, pasang aplikasi Microsoft Remote Desktop atau Windows App. Di PC, gunakan aplikasi Remote Desktop bawaan.</li>
+                  <li>Tambah PC baru dengan host <code>bore.pub</code> dan port persis seperti di tiket. Jangan menambahkan spasi.</li>
+                  <li>Masuk dengan username dan password dari tiket. Setujui peringatan sertifikat, karena runner memakai sertifikat buatan sendiri.</li>
+                  <li>Kalau login pertama terasa lama, tunggu satu sampai dua menit: Windows sedang membuat profil pertama untuk user baru.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="guide-item">
+              <summary>5. Konek ke desktop Ubuntu</summary>
+              <div class="guide-body">
+                <p><strong>Lewat browser (Web VNC):</strong> buka tautan Web VNC di tiket. Password VNC biasanya sudah terisi otomatis dari tautan. Kalau diminta, salin password VNC dari tiket. Gunakan tombol layar penuh di noVNC kalau perlu.</p>
+                <p><strong>Lewat klien RDP:</strong> pakai host <code>bore.pub</code> dan port dari tiket, lalu username dan password tiket. Sesi xRDP dan sesi Web VNC adalah dua sesi terpisah di mesin yang sama, jadi jendela yang terbuka di satu sesi tidak terlihat di sesi lain.</p>
+              </div>
+            </details>
+            <details class="guide-item">
+              <summary>6. SSH dari Termux atau terminal</summary>
+              <div class="guide-body">
+                <ol>
+                  <li>Di Termux, pasang paket kalau belum ada: <code>pkg install openssh</code>.</li>
+                  <li>Salin perintah <code>ssh -p PORT USER@bore.pub</code> dari tiket lalu tempel di Termux.</li>
+                  <li>Ketik <code>yes</code> saat ditanya fingerprint pertama kali, lalu masukkan password dari tiket. Karakter tidak akan terlihat saat diketik.</li>
+                  <li>Di dalam sesi kamu punya sudo tanpa password. Tekan <code>exit</code> untuk keluar.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="guide-item">
+              <summary>7. Aturan sesi dan data</summary>
+              <div class="guide-body">
+                <ul>
+                  <li>Sesi berhenti otomatis saat durasi habis. GitHub juga memutus job di 6 jam, jadi KUBIK membatasi maksimal 5,5 jam.</li>
+                  <li>Semua file di runner hilang setelah sesi selesai. Simpan ke Google Drive, GitHub, atau unduh sebelum waktu habis.</li>
+                  <li>Startup script berjalan sekali saat deploy. Log-nya ada di <code>Desktop/startup-log.txt</code> untuk RDP dan <code>~/kubik-startup.log</code> untuk VPS.</li>
+                  <li>Wallpaper harus URL https yang bisa diakses publik dan ukuran gambarnya wajar.</li>
+                </ul>
+              </div>
+            </details>
+            <details class="guide-item">
+              <summary>8. Kalau deploy gagal</summary>
+              <div class="guide-body">
+                <ul>
+                  <li>Buka tautan log run di GitHub dari dialog deploy atau kartu riwayat, lalu lihat langkah yang merah.</li>
+                  <li><strong>Kuota menit habis:</strong> tunggu bulan berikutnya atau pakai repo public (tidak disarankan karena rahasia sesi bisa terlihat).</li>
+                  <li><strong>Token tidak punya izin:</strong> buat ulang classic token dengan scope repo dan workflow, lalu hubungkan lagi lewat Setelan.</li>
+                  <li><strong>Tunnel gagal:</strong> bore.pub atau trycloudflare.com sedang bermasalah. Tunggu sebentar lalu pilih Sambung ulang.</li>
+                  <li><strong>Runner mengantre lama:</strong> kurangi durasi atau coba beberapa menit lagi.</li>
+                </ul>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- SETELAN -->
+        <section class="view hidden" data-view="setelan" id="view-setelan" tabindex="-1" aria-labelledby="setelan-title">
+          <div class="view-head">
+            <p class="kicker">AKUN / SETELAN</p>
+            <h2 class="view-title" id="setelan-title">Setelan</h2>
+            <p class="view-sub">Repo runtime, sinkronisasi workflow, dan token GitHub kamu.</p>
+          </div>
+
+          <div class="settings-grid">
+            <section class="card settings-card" aria-labelledby="set-repo-title">
+              <h3 id="set-repo-title">Repo runtime</h3>
+              <p>Nama repo private di akunmu yang menyimpan workflow dan tiket sesi. Default: <code>kubik-runtime</code>.</p>
+              <div class="field">
+                <label for="settings-repo">Nama repo</label>
+                <div class="input-with-btn">
+                  <input id="settings-repo" type="text" maxlength="60" autocomplete="off" spellcheck="false" value="kubik-runtime">
+                  <button class="btn btn-sm" id="settings-save-repo" type="button">Simpan</button>
+                </div>
+                <p class="hint">Ganti nama hanya kalau kamu memang ingin memakai repo lain. KUBIK akan membuat repo baru kalau belum ada.</p>
+              </div>
+            </section>
+
+            <section class="card settings-card" aria-labelledby="set-wf-title">
+              <h3 id="set-wf-title">Workflow</h3>
+              <p>Versi workflow KUBIK yang tertulis di repo runtime: <strong id="settings-wf-version">-</strong>.</p>
+              <button class="btn btn-primary" id="settings-sync" type="button">Sinkronkan workflow ke repo</button>
+              <p class="hint" id="settings-sync-status" role="status">Belum disinkronkan dari halaman ini.</p>
+            </section>
+
+            <section class="card settings-card" aria-labelledby="set-token-title">
+              <h3 id="set-token-title">Token GitHub</h3>
+              <p id="settings-token-info">Memuat info akun...</p>
+              <button class="btn btn-danger" id="settings-logout" type="button">Putuskan GitHub dan hapus token</button>
+              <p class="hint">Token hanya tersimpan di localStorage browser ini. KUBIK tidak mengirim token ke server mana pun selain api.github.com.</p>
+            </section>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer" id="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <p class="footer-word">KUBIK</p>
+      <p>RDP dan VPS gratis dari GitHub Actions milikmu. Tanpa server, tanpa pembayaran.</p>
+    </div>
+    <nav class="footer-links" aria-label="Tautan footer">
+      <a href="#cara-kerja">Cara kerja</a>
+      <a href="#layanan">Layanan</a>
+      <a href="#batas">Batas &amp; risiko</a>
+      <a href="https://github.com/Bayuaje12/kubik" target="_blank" rel="noopener">Sumber kode di GitHub</a>
+    </nav>
+  </div>
+  <div class="wrap footer-note">
+    <p>KUBIK bukan produk resmi GitHub, Inc. GitHub Actions tunduk pada syarat layanan GitHub. Pakai dengan risiko sendiri.</p>
+  </div>
+</footer>
+
+<!-- ============ MODAL: HUBUNGKAN GITHUB ============ -->
+<div class="modal-backdrop hidden" id="connect-modal" role="dialog" aria-modal="true" aria-labelledby="connect-title">
+  <div class="modal card" id="connect-dialog" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="connect-title">Hubungkan GitHub</h2>
+      <button class="icon-btn" id="connect-close" type="button" aria-label="Tutup dialog hubungkan GitHub">Tutup</button>
+    </div>
+    <p class="modal-lead">KUBIK memakai personal access token milikmu untuk membuat repo runtime private, menulis workflow, dan memicu deploy. Token hanya disimpan di localStorage browser ini.</p>
+    <ol class="modal-steps">
+      <li>Buka <a href="https://github.com/settings/tokens/new?scopes=repo,workflow&amp;description=KUBIK%20Cloud" target="_blank" rel="noopener">github.com/settings/tokens/new</a> untuk classic token, lalu centang scope <code>repo</code> dan <code>workflow</code>.</li>
+      <li>Salin token <code>ghp_...</code>, lalu tempel di kolom bawah.</li>
+    </ol>
+    <form id="connect-form" novalidate>
+      <div class="field">
+        <label for="token-input">Personal access token</label>
+        <div class="input-with-btn">
+          <input id="token-input" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_..." aria-describedby="token-hint">
+          <button class="btn btn-sm" id="token-toggle" type="button" aria-pressed="false">Tampilkan</button>
+        </div>
+        <p class="hint" id="token-hint">Fine-grained token juga bisa. Beri izin Administration, Contents, Workflows, dan Actions (baca tulis) untuk repo runtime. Classic token lebih sederhana.</p>
+      </div>
+      <div class="alert hidden" id="connect-error" role="alert"></div>
+      <button class="btn btn-primary btn-block" id="connect-submit" type="submit">Verifikasi dan hubungkan</button>
+    </form>
+    <p class="modal-foot">KUBIK tidak punya backend. Semua permintaan dikirim dari browser ini langsung ke api.github.com. Cabut token kapan saja di GitHub Settings.</p>
+  </div>
+</div>
+
+<!-- ============ MODAL: DEPLOY ============ -->
+<div class="modal-backdrop hidden" id="deploy-modal" role="dialog" aria-modal="true" aria-labelledby="deploy-title">
+  <div class="modal modal-wide card" id="deploy-dialog" tabindex="-1">
+    <div class="modal-head">
+      <div>
+        <p class="kicker" id="deploy-kicker">DEPLOY</p>
+        <h2 id="deploy-title">Menyiapkan sesi</h2>
+      </div>
+      <button class="icon-btn" id="deploy-close" type="button" aria-label="Tutup dialog deploy">Tutup</button>
+    </div>
+    <div id="deploy-body"></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+name: KUBIK VPS SSH
+
+run-name: "KUBIK | ${{ inputs.project }} | SSH"
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Nama proyek (huruf kecil, angka, strip)"
+        required: true
+        type: string
+      duration:
+        description: "Durasi sesi dalam menit (60, 180, 330)"
+        required: true
+        default: "330"
+        type: string
+      username:
+        description: "Username SSH"
+        required: true
+        default: "kubik"
+        type: string
+      password:
+        description: "Password SSH"
+        required: true
+        type: string
+      startup:
+        description: "Startup script bash (opsional)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    name: SSH ${{ inputs.project }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Validasi input
+        env:
+          PROJECT: ${{ inputs.project }}
+          DURATION: ${{ inputs.duration }}
+          SSH_USER: ${{ inputs.username }}
+          SSH_PASS: ${{ inputs.password }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$PROJECT" =~ ^[a-z0-9][a-z0-9-]{1,20}$ ]]; then echo "::error::Nama proyek tidak valid"; exit 1; fi
+          if [[ ! "$DURATION" =~ ^(60|180|330)$ ]]; then echo "::error::Durasi harus 60, 180, atau 330 menit"; exit 1; fi
+          if [[ ! "$SSH_USER" =~ ^[a-z][a-z0-9_-]{2,15}$ ]]; then echo "::error::Username harus 3 sampai 16 karakter, huruf kecil"; exit 1; fi
+          if [[ "$SSH_USER" == "runner" || "$SSH_USER" == "runneradmin" || "$SSH_USER" == "root" || "$SSH_USER" == "ubuntu" ]]; then echo "::error::Username ini tidak diizinkan"; exit 1; fi
+          if [[ ${#SSH_PASS} -lt 8 || ${#SSH_PASS} -gt 64 ]]; then echo "::error::Password harus 8 sampai 64 karakter"; exit 1; fi
+          echo "Input valid."
+
+      - name: Ambil bore tunnel
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/bore.tar.gz https://github.com/ekzhang/bore/releases/download/v0.6.0/bore-v0.6.0-x86_64-unknown-linux-musl.tar.gz
+          tar -xzf /tmp/bore.tar.gz -C /tmp
+          sudo mv /tmp/bore /usr/local/bin/bore
+          sudo chmod +x /usr/local/bin/bore
+
+      - name: Siapkan user dan server SSH
+        env:
+          SSH_USER: ${{ inputs.username }}
+          SSH_PASS: ${{ inputs.password }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssh-server > /dev/null
+          if id "$SSH_USER" >/dev/null 2>&1; then sudo userdel -r "$SSH_USER" >/dev/null 2>&1 || true; fi
+          sudo useradd -m -s /bin/bash "$SSH_USER"
+          echo "$SSH_USER:$SSH_PASS" | sudo chpasswd
+          sudo usermod -aG sudo "$SSH_USER"
+          echo "$SSH_USER ALL=(ALL) NOPASSWD:ALL" | sudo tee "/etc/sudoers.d/kubik-$SSH_USER" > /dev/null
+          sudo chmod 440 "/etc/sudoers.d/kubik-$SSH_USER"
+          sudo mkdir -p /etc/ssh/sshd_config.d /run/sshd
+          printf '%s\n' \
+            'PasswordAuthentication yes' \
+            'KbdInteractiveAuthentication no' \
+            'PubkeyAuthentication yes' \
+            'UsePAM yes' \
+            'PermitRootLogin no' | sudo tee /etc/ssh/sshd_config.d/00-kubik.conf > /dev/null
+          sudo systemctl restart ssh || sudo service ssh restart || (sudo /usr/sbin/sshd -E /tmp/kubik-sshd.log)
+          for i in $(seq 1 10); do
+            if sudo ss -ltn | grep -q ':22 '; then break; fi
+            sleep 1
+          done
+          if sudo ss -ltn | grep -q ':22 '; then echo "sshd mendengarkan di port 22"; else echo "::error::sshd tidak berjalan"; exit 1; fi
+
+      - name: Jalankan startup script
+        if: inputs.startup != ''
+        timeout-minutes: 6
+        continue-on-error: true
+        env:
+          STARTUP: ${{ inputs.startup }}
+          SSH_USER: ${{ inputs.username }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$STARTUP" > /tmp/kubik-startup.sh
+          chmod 755 /tmp/kubik-startup.sh
+          sudo -u "$SSH_USER" mkdir -p "/home/$SSH_USER"
+          sudo -u "$SSH_USER" bash -c 'cd ~ && timeout 180 bash /tmp/kubik-startup.sh > ~/kubik-startup.log 2>&1' || true
+          echo "Startup selesai. Log: ~/kubik-startup.log"
+
+      - name: Buka tunnel SSH
+        id: tunnel
+        run: |
+          set -euo pipefail
+          nohup bore local 22 --to bore.pub > /tmp/bore.log 2>&1 &
+          echo $! > /tmp/bore.pid
+          PORT=""
+          for i in $(seq 1 45); do
+            PORT=$(grep -oE 'bore\.pub:[0-9]+' /tmp/bore.log | head -n 1 | cut -d: -f2 || true)
+            if [[ -n "$PORT" ]]; then break; fi
+            if ! kill -0 "$(cat /tmp/bore.pid)" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          cat /tmp/bore.log || true
+          if [[ -z "$PORT" ]]; then echo "::error::Gagal membuat tunnel SSH lewat bore.pub"; exit 1; fi
+          echo "port=$PORT" >> "$GITHUB_OUTPUT"
+          echo "Tunnel SSH siap di bore.pub:$PORT"
+
+      - name: Simpan status sesi
+        uses: actions/github-script@v7
+        env:
+          PORT: ${{ steps.tunnel.outputs.port }}
+          SSH_USER: ${{ inputs.username }}
+          SSH_PASS: ${{ inputs.password }}
+          PROJECT: ${{ inputs.project }}
+          DURATION: ${{ inputs.duration }}
+        with:
+          script: |
+            const now = new Date();
+            const expires = new Date(now.getTime() + Number(process.env.DURATION) * 60000);
+            const host = 'bore.pub';
+            const port = Number(process.env.PORT);
+            const payload = {
+              id: String(context.runId),
+              kind: 'vps-ssh',
+              status: 'ready',
+              project: process.env.PROJECT,
+              os: 'Ubuntu 24.04 (runner GitHub)',
+              host,
+              port,
+              username: process.env.SSH_USER,
+              password: process.env.SSH_PASS,
+              sshCommand: `ssh -p ${port} ${process.env.SSH_USER}@${host}`,
+              startedAt: now.toISOString(),
+              expiresAt: expires.toISOString(),
+              durationMinutes: Number(process.env.DURATION),
+              runUrl: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
+            };
+            const body = JSON.stringify(payload, null, 2);
+            await github.rest.repos.createOrUpdateFileContents({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              path: `status/${context.runId}.json`,
+              message: `kubik: ${payload.project} siap (SSH)`,
+              content: Buffer.from(body).toString('base64'),
+              branch: context.ref.replace('refs/heads/', '')
+            });
+            await core.summary
+              .addHeading('KUBIK: VPS SSH siap', 2)
+              .addRaw([
+                `- Proyek: **${payload.project}**`,
+                `- Perintah: \`${payload.sshCommand}\``,
+                `- Port: ${port}`,
+                `- Berlaku sampai: ${expires.toISOString()}`
+              ].join('\n'))
+              .write();
+
+      - name: Tunggu sesi berakhir
+        env:
+          DURATION: ${{ inputs.duration }}
+        run: |
+          set -euo pipefail
+          END=$(( $(date +%s) + DURATION * 60 ))
+          while :; do
+            LEFT=$(( END - $(date +%s) ))
+            if (( LEFT <= 0 )); then break; fi
+            if [[ -f /tmp/bore.pid ]] && ! kill -0 "$(cat /tmp/bore.pid)" 2>/dev/null; then
+              echo "Tunnel berhenti lebih awal"
+              break
+            fi
+            sleep 30
+          done
+          pkill -f 'bore local' || true
+          echo "Sesi selesai."

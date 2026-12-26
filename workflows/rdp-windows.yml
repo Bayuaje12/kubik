@@ -1,0 +1,286 @@
+name: KUBIK RDP Windows
+
+run-name: "KUBIK | ${{ inputs.project }} | ${{ inputs.os }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Nama proyek (huruf kecil, angka, strip)"
+        required: true
+        type: string
+      os:
+        description: "Sistem operasi"
+        required: true
+        default: "win2022"
+        type: choice
+        options:
+          - win2022
+          - win2025
+      preset:
+        description: "Preset aplikasi"
+        required: true
+        default: "standard"
+        type: choice
+        options:
+          - standard
+          - coding
+          - grafis
+          - office
+      duration:
+        description: "Durasi sesi dalam menit (60, 180, 330)"
+        required: true
+        default: "330"
+        type: string
+      username:
+        description: "Username RDP"
+        required: true
+        default: "kubik"
+        type: string
+      password:
+        description: "Password RDP"
+        required: true
+        type: string
+      wallpaper:
+        description: "URL wallpaper https (opsional)"
+        required: false
+        default: ""
+        type: string
+      startup:
+        description: "Startup script PowerShell (opsional)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    name: RDP ${{ inputs.os }} (${{ inputs.project }})
+    runs-on: "${{ inputs.os == 'win2025' && 'windows-2025' || 'windows-2022' }}"
+    timeout-minutes: 350
+    steps:
+      - name: Validasi input
+        shell: pwsh
+        env:
+          PROJECT: ${{ inputs.project }}
+          DURATION: ${{ inputs.duration }}
+          RDP_USER: ${{ inputs.username }}
+          RDP_PASS: ${{ inputs.password }}
+          WALLPAPER: ${{ inputs.wallpaper }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:PROJECT -notmatch '^[a-z0-9][a-z0-9-]{1,20}$') { Write-Host '::error::Nama proyek tidak valid'; exit 1 }
+          if ($env:DURATION -notin @('60', '180', '330')) { Write-Host '::error::Durasi harus 60, 180, atau 330 menit'; exit 1 }
+          if ($env:RDP_USER -notmatch '^[A-Za-z][A-Za-z0-9_-]{2,15}$') { Write-Host '::error::Username harus 3 sampai 16 karakter, diawali huruf'; exit 1 }
+          if (@('administrator', 'admin', 'runneradmin', 'runner') -contains $env:RDP_USER.ToLower()) { Write-Host '::error::Username ini tidak diizinkan'; exit 1 }
+          if ($env:RDP_PASS.Length -lt 8 -or $env:RDP_PASS.Length -gt 64) { Write-Host '::error::Password harus 8 sampai 64 karakter'; exit 1 }
+          if ($env:RDP_PASS.ToLower().Contains($env:RDP_USER.ToLower())) { Write-Host '::error::Password tidak boleh mengandung username'; exit 1 }
+          $classes = 0
+          if ($env:RDP_PASS -cmatch '[a-z]') { $classes++ }
+          if ($env:RDP_PASS -cmatch '[A-Z]') { $classes++ }
+          if ($env:RDP_PASS -match '[0-9]') { $classes++ }
+          if ($env:RDP_PASS -match '[^A-Za-z0-9]') { $classes++ }
+          if ($classes -lt 3) { Write-Host '::error::Password Windows butuh minimal 3 dari 4 jenis karakter: huruf besar, huruf kecil, angka, simbol'; exit 1 }
+          if ($env:WALLPAPER -ne '' -and $env:WALLPAPER -notmatch '^https://') { Write-Host '::error::URL wallpaper harus diawali https://'; exit 1 }
+          Write-Host 'Input valid.'
+
+      - name: Siapkan akun dan RDP
+        shell: pwsh
+        env:
+          RDP_USER: ${{ inputs.username }}
+          RDP_PASS: ${{ inputs.password }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $secure = ConvertTo-SecureString $env:RDP_PASS -AsPlainText -Force
+          if (Get-LocalUser -Name $env:RDP_USER -ErrorAction SilentlyContinue) {
+            Set-LocalUser -Name $env:RDP_USER -Password $secure -PasswordNeverExpires $true
+          } else {
+            New-LocalUser -Name $env:RDP_USER -Password $secure -PasswordNeverExpires -AccountNeverExpires -FullName $env:RDP_USER -Description 'KUBIK RDP user' | Out-Null
+          }
+          Add-LocalGroupMember -Group 'Administrators' -Member $env:RDP_USER -ErrorAction SilentlyContinue
+          try { Add-LocalGroupMember -Group 'Remote Desktop Users' -Member $env:RDP_USER -ErrorAction SilentlyContinue } catch {}
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name 'fDenyTSConnections' -Value 0
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'UserAuthentication' -Value 0
+          Enable-NetFirewallRule -DisplayGroup 'Remote Desktop' -ErrorAction SilentlyContinue
+          Enable-NetFirewallRule -Name 'RemoteDesktop-UserMode-In-TCP', 'RemoteDesktop-UserMode-In-UDP' -ErrorAction SilentlyContinue
+          Set-Service -Name TermService -StartupType Automatic
+          try { Restart-Service -Name TermService -Force -ErrorAction Stop } catch { Start-Service -Name TermService -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 2
+          $listen = Get-NetTCPConnection -LocalPort 3389 -State Listen -ErrorAction SilentlyContinue
+          if (-not $listen) { Write-Host 'Peringatan: port 3389 belum terdeteksi listening' } else { Write-Host 'RDP mendengarkan di port 3389' }
+
+      - name: Ambil bore tunnel
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/ekzhang/bore/releases/download/v0.6.0/bore-v0.6.0-x86_64-pc-windows-msvc.zip'
+          New-Item -ItemType Directory -Force -Path 'C:\kubik' | Out-Null
+          Invoke-WebRequest -Uri $url -OutFile 'C:\kubik\bore.zip' -UseBasicParsing
+          Expand-Archive -Path 'C:\kubik\bore.zip' -DestinationPath 'C:\kubik\bore' -Force
+          $exe = Get-ChildItem -Path 'C:\kubik\bore' -Filter 'bore.exe' -Recurse | Select-Object -First 1
+          if (-not $exe) { throw 'bore.exe tidak ditemukan di arsip' }
+          Copy-Item $exe.FullName 'C:\kubik\bore.exe' -Force
+          Write-Host 'bore siap.'
+
+      - name: Pasang preset aplikasi
+        if: inputs.preset != 'standard'
+        shell: pwsh
+        timeout-minutes: 25
+        continue-on-error: true
+        env:
+          PRESET: ${{ inputs.preset }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $packages = switch ($env:PRESET) {
+            'coding' { @('vscode') }
+            'grafis' { @('gimp', 'inkscape', 'krita') }
+            'office' { @('libreoffice-fresh') }
+            default { @() }
+          }
+          foreach ($p in $packages) {
+            Write-Host "Memasang $p ..."
+            choco install $p -y --no-progress --limit-output
+          }
+          Write-Host 'Preset selesai diproses.'
+
+      - name: Pasang wallpaper
+        if: inputs.wallpaper != ''
+        shell: pwsh
+        env:
+          WALLPAPER: ${{ inputs.wallpaper }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:WALLPAPER -notmatch '^https://') { throw 'URL wallpaper harus https' }
+          New-Item -ItemType Directory -Force -Path 'C:\Users\Public\Pictures' | Out-Null
+          $dest = 'C:\Users\Public\Pictures\kubik-wallpaper.jpg'
+          Invoke-WebRequest -Uri $env:WALLPAPER -OutFile $dest -UseBasicParsing -MaximumRedirection 5
+          $script = @'
+          Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name WallpaperStyle -Value '10'
+          Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name TileWallpaper -Value '0'
+          Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name Wallpaper -Value 'C:\Users\Public\Pictures\kubik-wallpaper.jpg'
+          $sig = '[DllImport("user32.dll", CharSet=CharSet.Auto)] public static extern int SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);'
+          $t = Add-Type -MemberDefinition $sig -Name KubikWall -Namespace Win32 -PassThru
+          $t::SystemParametersInfo(20, 0, 'C:\Users\Public\Pictures\kubik-wallpaper.jpg', 3) | Out-Null
+          '@
+          Set-Content -Path 'C:\kubik\wallpaper.ps1' -Value $script -Encoding UTF8
+          Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name 'KubikWallpaper' -Value 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\kubik\wallpaper.ps1'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\kubik\wallpaper.ps1'
+          Write-Host 'Wallpaper dipasang. Akan diterapkan saat user login ke RDP.'
+
+      - name: Jalankan startup script
+        if: inputs.startup != ''
+        shell: pwsh
+        timeout-minutes: 6
+        continue-on-error: true
+        env:
+          STARTUP: ${{ inputs.startup }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path 'C:\kubik' | Out-Null
+          New-Item -ItemType Directory -Force -Path 'C:\Users\Public\Desktop' | Out-Null
+          Set-Content -Path 'C:\kubik\startup.ps1' -Value $env:STARTUP -Encoding UTF8
+          $log = 'C:\Users\Public\Desktop\startup-log.txt'
+          try {
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\kubik\startup.ps1' *> $log 2>&1
+          } catch {
+            "ERROR: $_" | Add-Content -Path $log
+          }
+          Write-Host 'Startup selesai. Log: Desktop\startup-log.txt'
+
+      - name: Buka tunnel RDP
+        id: tunnel
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outLog = 'C:\kubik\bore.out.log'
+          $errLog = 'C:\kubik\bore.err.log'
+          Remove-Item $outLog, $errLog -ErrorAction SilentlyContinue
+          $proc = Start-Process -FilePath 'C:\kubik\bore.exe' -ArgumentList 'local', '3389', '--to', 'bore.pub' -RedirectStandardOutput $outLog -RedirectStandardError $errLog -WindowStyle Hidden -PassThru
+          Set-Content -Path 'C:\kubik\bore.pid' -Value $proc.Id
+          $port = $null
+          for ($i = 0; $i -lt 45; $i++) {
+            Start-Sleep -Seconds 1
+            $text = ''
+            foreach ($f in @($outLog, $errLog)) {
+              if (Test-Path $f) { $text += (Get-Content $f -Raw -ErrorAction SilentlyContinue) }
+            }
+            if ($text -match 'bore\.pub:(\d+)') { $port = $Matches[1]; break }
+            if ($proc.HasExited) { break }
+          }
+          if (Test-Path $errLog) { Get-Content $errLog -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_ } }
+          if (-not $port) { throw 'Gagal membuat tunnel RDP lewat bore.pub' }
+          "port=$port" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Tunnel RDP siap di bore.pub:$port"
+
+      - name: Simpan status sesi
+        uses: actions/github-script@v7
+        env:
+          PORT: ${{ steps.tunnel.outputs.port }}
+          RDP_USER: ${{ inputs.username }}
+          RDP_PASS: ${{ inputs.password }}
+          PROJECT: ${{ inputs.project }}
+          OS_INPUT: ${{ inputs.os }}
+          PRESET: ${{ inputs.preset }}
+          DURATION: ${{ inputs.duration }}
+        with:
+          script: |
+            const now = new Date();
+            const expires = new Date(now.getTime() + Number(process.env.DURATION) * 60000);
+            const host = 'bore.pub';
+            const port = Number(process.env.PORT);
+            const osName = process.env.OS_INPUT === 'win2025' ? 'Windows Server 2025' : 'Windows Server 2022';
+            const payload = {
+              id: String(context.runId),
+              kind: 'rdp-windows',
+              status: 'ready',
+              project: process.env.PROJECT,
+              os: osName,
+              preset: process.env.PRESET,
+              host,
+              port,
+              username: process.env.RDP_USER,
+              password: process.env.RDP_PASS,
+              startedAt: now.toISOString(),
+              expiresAt: expires.toISOString(),
+              durationMinutes: Number(process.env.DURATION),
+              runUrl: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
+            };
+            const body = JSON.stringify(payload, null, 2);
+            await github.rest.repos.createOrUpdateFileContents({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              path: `status/${context.runId}.json`,
+              message: `kubik: ${payload.project} siap (${osName})`,
+              content: Buffer.from(body).toString('base64'),
+              branch: context.ref.replace('refs/heads/', '')
+            });
+            await core.summary
+              .addHeading('KUBIK: RDP Windows siap', 2)
+              .addRaw([
+                `- Proyek: **${payload.project}**`,
+                `- OS: ${osName}`,
+                `- Host: \`${host}:${port}\``,
+                `- User: \`${payload.username}\``,
+                `- Preset: ${payload.preset}`,
+                `- Berlaku sampai: ${expires.toISOString()}`
+              ].join('\n'))
+              .write();
+
+      - name: Tunggu sesi berakhir
+        shell: pwsh
+        env:
+          DURATION: ${{ inputs.duration }}
+        run: |
+          $end = (Get-Date).AddMinutes([int]$env:DURATION)
+          while ((Get-Date) -lt $end) {
+            $pidFile = 'C:\kubik\bore.pid'
+            if (Test-Path $pidFile) {
+              $borePid = [int](Get-Content $pidFile -Raw).Trim()
+              if (-not (Get-Process -Id $borePid -ErrorAction SilentlyContinue)) { Write-Host 'Tunnel berhenti lebih awal'; break }
+            }
+            Start-Sleep -Seconds 30
+          }
+          Get-Process bore -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Write-Host 'Sesi selesai.'
